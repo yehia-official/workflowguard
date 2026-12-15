@@ -1,7 +1,7 @@
 {
   "name": "@yehia-official/workflowguard",
-  "version": "0.3.0",
-  "description": "Validate exported n8n workflows before broken connections and unsafe HTTP configurations reach production.",
+  "version": "0.4.0",
+  "description": "Validate exported n8n workflows before broken connections and unsafe HTTP configurations and broken node references reach production.",
   "type": "module",
   "license": "MIT",
   "engines": {

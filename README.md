@@ -34,8 +34,9 @@ WorkflowGuard checks the parts of that contract that can be validated statically
 - Likely hardcoded secrets in node parameters, with values deliberately omitted from diagnostics.
 - HTTP Request nodes without a positive timeout, using cleartext `http://` URLs, or disabling TLS certificate validation.
 - HTTP Request nodes that contain credential references while `authentication` is set to `none`, which can cause n8n to ignore those credentials.
+- Literal expression references to deleted or renamed nodes, including `$('Node')`, `$node["Node"]`, and `$items("Node")`.
 
-WorkflowGuard reports stable diagnostic codes (`WG001`, `WG002`, …), JSON paths, and actionable messages. Secret scanning is heuristic and conservative; keep sensitive values in n8n Credentials or environment variables. Use `--strict` to make warnings fail CI. See the [diagnostic reference](docs/diagnostics.md) for the full code list.
+Expression-reference checks only resolve literal node names in expression-mode parameters; dynamic references, arbitrary Code node source, and branch execution order are outside this static check. WorkflowGuard reports stable diagnostic codes (`WG001`, `WG002`, …), JSON paths, and actionable messages. Secret scanning is heuristic and conservative; keep sensitive values in n8n Credentials or environment variables. Use `--strict` to make warnings fail CI. See the [diagnostic reference](docs/diagnostics.md) for the full code list.
 
 ## Quick start
 
