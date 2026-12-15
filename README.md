@@ -19,7 +19,7 @@
 <p>
   <a href="#quick-start">Quick start</a> ·
   <a href="#what-it-checks">What it checks</a> ·
-  <a href="#github-action">GitHub Action</a> ·
+  <a href="#github-actions">GitHub Actions</a> ·
   <a href="docs/diagnostics.md">Diagnostics</a>
 </p>
 
@@ -31,7 +31,7 @@
 
 An n8n workflow can be valid JSON and still contain broken connections, references to renamed nodes, or unsafe HTTP Request settings. Those issues are easier to catch before a workflow is imported, merged, or deployed.
 
-**WorkflowGuard is a preflight quality and security gate for exported n8n workflows.** It inspects the workflow file locally, reports actionable diagnostics with stable codes and JSON paths, and can turn warnings into CI failures.
+**WorkflowGuard is a preflight quality and security gate for exported n8n workflows.** It inspects workflow files locally, reports actionable diagnostics with stable codes and JSON paths, and can turn warnings into CI failures.
 
 It does not execute workflows, contact your services, or print detected secret values.
 
@@ -107,11 +107,25 @@ Make warnings fail validation (useful in CI):
 workflowguard ./workflows --strict
 ```
 
-Get a machine-readable report:
+Get a machine-readable JSON report:
 
 ```bash
-workflowguard ./workflows --json
+workflowguard ./workflows --format json
 ```
+
+Generate a SARIF 2.1.0 report on standard output:
+
+```bash
+workflowguard ./workflows --format sarif > workflowguard.sarif
+```
+
+Or write SARIF to a file while keeping the normal terminal output:
+
+```bash
+workflowguard ./workflows --sarif-file workflowguard.sarif
+```
+
+The existing `--json` flag remains supported as an alias for `--format json`. JSON and SARIF modes keep standard output machine-readable. In GitHub Actions, those modes still append the job summary, but annotations are emitted in the default text mode. Use `--sarif-file` when you need SARIF and annotations in the same run.
 
 Prefer not to install globally? Run it with npx:
 
@@ -140,9 +154,9 @@ WorkflowGuard: 0/1 files passed; 6 nodes and 4 connections inspected.
 
 Each diagnostic includes a stable code, severity, JSON path, and actionable message. Errors fail validation; warnings are informational by default and become failures with `--strict`.
 
-## GitHub Action
+## GitHub Actions
 
-Add WorkflowGuard to the repository that stores your exported n8n workflows. This example checks workflow changes on pull requests:
+The composite action automatically adds file-level annotations for each finding and appends a Markdown report to the GitHub Actions job summary. No extra permission is needed for these two features.
 
 ```yaml
 name: Validate n8n workflows
@@ -168,7 +182,39 @@ jobs:
           strict: true
 ```
 
-Set `strict: false` (the default) when you want warnings to remain advisory. The action uses the same CLI and validator as the local installation.
+Set `strict: false` (the default) when warnings should remain advisory. In strict mode, warning annotations are promoted to error annotations and the step fails when any warning is found.
+
+### Optional: upload findings to GitHub Code Scanning
+
+Set `sarif-file` to also generate a SARIF 2.1.0 file. Then upload it with GitHub's SARIF upload action:
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate workflows
+        uses: yehia-official/workflowguard@v1
+        with:
+          path: workflows/
+          strict: true
+          sarif-file: workflowguard.sarif
+
+      - name: Upload WorkflowGuard results
+        if: always() && hashFiles('workflowguard.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: workflowguard.sarif
+          category: workflowguard
+```
+
+The `security-events: write` permission is required for the upload step. The SARIF upload is optional; annotations and the job summary work without it. See [GitHub Actions integration](docs/github-actions.md) for details.
 
 - [Composite action definition](action.yml)
 - [Consumer workflow example](examples/consumer-workflow.yml)
@@ -209,7 +255,7 @@ See **[the complete diagnostic reference](docs/diagnostics.md)** for every code 
 
 WorkflowGuard performs **static checks on exported JSON**. A passing report does not prove that a workflow will execute successfully.
 
-It does not verify that credentials exist or are authorized, that external APIs are available, that node-specific business logic is correct, or that an expression behaves as intended at runtime. Secret detection is heuristic and can produce false positives or miss values that do not match its patterns.
+It does not verify that credentials exist or are authorized, that external APIs are available, that node-specific business logic is correct, or that an expression behaves as intended at runtime. Secret detection is heuristic and can produce false positives or miss values that do not match its patterns. GitHub annotations point to the workflow file; the JSON path in each finding identifies the field because WorkflowGuard does not currently calculate source line numbers.
 
 Use it alongside your n8n review and security practices, then test important workflows in your own n8n instance with safe data before activating them. WorkflowGuard complements runtime testing; it does not replace it.
 

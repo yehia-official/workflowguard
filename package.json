@@ -1,7 +1,7 @@
 {
   "name": "@yehia-official/workflowguard",
-  "version": "0.4.0",
-  "description": "Validate exported n8n workflows before broken connections and unsafe HTTP configurations and broken node references reach production.",
+  "version": "0.5.0",
+  "description": "Validate exported n8n workflows with static structural, security, expression-reference, and CI reporting checks.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -16,6 +16,7 @@
   "files": [
     "src/",
     "docs/",
+    "assets/",
     "examples/",
     "action.yml",
     "README.md",

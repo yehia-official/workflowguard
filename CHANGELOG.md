@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 — GitHub-native CI reporting
+
+- Add SARIF 2.1.0 output with stable rule IDs, diagnostic severity, JSON paths, and workflow file locations.
+- Add `--format text|json|sarif` while preserving `--json` as a backward-compatible alias.
+- Add `--sarif-file` to write SARIF alongside the regular terminal report.
+- Emit GitHub Actions file annotations automatically, promoting warnings to error annotations in strict mode.
+- Append a Markdown report with metrics and findings to `GITHUB_STEP_SUMMARY`.
+- Add the optional `sarif-file` input to the composite action for GitHub Code Scanning uploads.
+- Add regression coverage for report formats, GitHub annotations, job summaries, and SARIF file output.
+
 ## 0.4.0 — Expression reference integrity
 
 - Detect literal n8n expression references to node names missing from the exported workflow (`WG206`).

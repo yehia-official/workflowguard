@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  security-events: write
 
 jobs:
   validate:
@@ -25,3 +26,11 @@ jobs:
         with:
           path: workflows/
           strict: true
+          sarif-file: workflowguard.sarif
+
+      - name: Upload WorkflowGuard findings
+        if: always() && hashFiles('workflowguard.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: workflowguard.sarif
+          category: workflowguard

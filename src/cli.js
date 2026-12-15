@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-import { readFile, readdir, stat } from "node:fs/promises";
+import { readFile, readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { validateWorkflow } from "./validator.js";
+import { createSarifReport, publishGitHubFeedback } from "./reporters.js";
 
-const VERSION = "0.4.0";
+const VERSION = "0.5.0";
 
 function printHelp() {
-  process.stdout.write(`WorkflowGuard ${VERSION}\n\nValidate exported n8n workflow JSON before import or deployment.\n\nUsage:\n  workflowguard <file-or-directory...> [options]\n\nOptions:\n  --json       Print a machine-readable JSON report\n  --strict     Exit with a failure when warnings are present\n  --help, -h   Show this help\n  --version    Show the version\n\nExamples:\n  workflowguard workflow.json\n  workflowguard ./workflows --strict\n  workflowguard ./workflow-a.json ./workflow-b.json --json\n`);
+  process.stdout.write("WorkflowGuard " + VERSION + "\n\nValidate exported n8n workflow JSON before import or deployment.\n\nUsage:\n  workflowguard <file-or-directory...> [options]\n\nOptions:\n  --format <text|json|sarif>  Choose the report format (default: text)\n  --json                      Print a machine-readable JSON report (legacy alias)\n  --strict                    Exit with a failure when warnings are present\n  --sarif-file <path>         Also write a SARIF 2.1.0 report to a file\n  --help, -h                  Show this help\n  --version                   Show the version\n\nGitHub Actions:\n  Automatically emits file annotations and appends a Markdown job summary.\n\nExamples:\n  workflowguard workflow.json\n  workflowguard ./workflows --strict\n  workflowguard ./workflows --format json\n  workflowguard ./workflows --format sarif > workflowguard.sarif\n  workflowguard ./workflows --sarif-file workflowguard.sarif\n");
 }
 
 async function collectJsonFiles(target) {
@@ -80,13 +81,37 @@ async function validateFile(file) {
 }
 
 function parseArgs(argv) {
-  const result = { paths: [], json: false, strict: false };
-  for (const argument of argv) {
-    if (argument === "--json") result.json = true;
-    else if (argument === "--strict") result.strict = true;
+  const result = { paths: [], json: false, format: "text", strict: false, sarifFile: undefined };
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index];
+    if (argument === "--json") {
+      result.json = true;
+      result.format = "json";
+    } else if (argument === "--format") {
+      const format = argv[index + 1];
+      if (!format || format.startsWith("-")) throw new Error("--format requires one of: text, json, sarif.");
+      if (!["text", "json", "sarif"].includes(format)) throw new Error("Unsupported format: " + format + ". Choose text, json, or sarif.");
+      result.format = format;
+      result.json = format === "json";
+      index += 1;
+    } else if (argument.startsWith("--format=")) {
+      const format = argument.slice("--format=".length);
+      if (!["text", "json", "sarif"].includes(format)) throw new Error("Unsupported format: " + format + ". Choose text, json, or sarif.");
+      result.format = format;
+      result.json = format === "json";
+    } else if (argument === "--sarif-file") {
+      const outputPath = argv[index + 1];
+      if (!outputPath || outputPath.startsWith("-")) throw new Error("--sarif-file requires an output path.");
+      result.sarifFile = outputPath;
+      index += 1;
+    } else if (argument.startsWith("--sarif-file=")) {
+      const outputPath = argument.slice("--sarif-file=".length);
+      if (!outputPath) throw new Error("--sarif-file requires an output path.");
+      result.sarifFile = outputPath;
+    } else if (argument === "--strict") result.strict = true;
     else if (argument === "--help" || argument === "-h") result.help = true;
     else if (argument === "--version") result.version = true;
-    else if (argument.startsWith("-")) throw new Error(`Unknown option: ${argument}`);
+    else if (argument.startsWith("-")) throw new Error("Unknown option: " + argument);
     else result.paths.push(argument);
   }
   return result;
@@ -146,8 +171,22 @@ async function main() {
     strict: args.strict,
   };
 
-  if (args.json) {
-    process.stdout.write(`${JSON.stringify({ summary, results: reports }, null, 2)}\n`);
+  if (args.sarifFile) {
+    try {
+      const sarif = createSarifReport(reports, { cwd: process.cwd(), version: VERSION });
+      await writeFile(path.resolve(args.sarifFile), JSON.stringify(sarif, null, 2) + "\n", "utf8");
+    } catch (error) {
+      process.stderr.write("Error: unable to write SARIF report to " + args.sarifFile + ": " + error.message + "\n");
+      process.exitCode = 2;
+      return;
+    }
+  }
+
+  if (args.format === "sarif") {
+    const sarif = createSarifReport(reports, { cwd: process.cwd(), version: VERSION });
+    process.stdout.write(JSON.stringify(sarif, null, 2) + "\n");
+  } else if (args.json) {
+    process.stdout.write(JSON.stringify({ summary, results: reports }, null, 2) + "\n");
   } else {
     for (const report of reports) {
       const status = hasFailure(report, args.strict) ? "FAIL" : "PASS";
@@ -163,6 +202,7 @@ async function main() {
     process.stdout.write(`\nWorkflowGuard: ${summary.passed}/${summary.files} files passed; ${summary.nodes} nodes and ${summary.connections} connections inspected.\n`);
   }
 
+  await publishGitHubFeedback(reports, summary, { strict: args.strict, annotations: args.format === "text" });
   if (failedCount > 0) process.exitCode = 1;
 }
 
