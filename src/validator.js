@@ -57,6 +57,51 @@ function inspectForHardcodedSecrets(value, jsonPath, addWarning, seenPaths, labe
   }
 }
 
+const nodeReferencePatterns = [
+  /\$\(\s*(["'])((?:\\.|[^\\])*?)\1\s*(?=[,)])/g,
+  /\$node\s*\[\s*(["'])((?:\\.|[^\\])*?)\1\s*\]/g,
+  /\$items\s*\(\s*(["'])((?:\\.|[^\\])*?)\1\s*(?=[,)])/g,
+];
+
+function decodeReferenceName(value) {
+  return value.replace(/\\(["'\\])/g, "$1");
+}
+
+function inspectExpressionNodeReferences(value, jsonPath, knownNodeNames, addWarning, seenPaths) {
+  if (typeof value === "string") {
+    // Only inspect n8n expression-mode values. Arbitrary prose and dynamic node names
+    // cannot be resolved reliably from a static export.
+    if (!value.includes("{{") || !value.includes("}}")) return;
+
+    for (const pattern of nodeReferencePatterns) {
+      pattern.lastIndex = 0;
+      for (const match of value.matchAll(pattern)) {
+        const referencedName = decodeReferenceName(match[2]);
+        const findingKey = jsonPath + "\0" + referencedName;
+        if (!referencedName || knownNodeNames.has(referencedName) || seenPaths.has(findingKey)) continue;
+        seenPaths.add(findingKey);
+        addWarning(
+          "WG206",
+          jsonPath,
+          "Expression references a node that does not exist in this workflow: " + JSON.stringify(referencedName) + ". Check whether the node was deleted or renamed.",
+        );
+      }
+    }
+    return;
+  }
+
+  if (Array.isArray(value)) {
+    value.forEach((item, index) =>
+      inspectExpressionNodeReferences(item, jsonPath + "[" + index + "]", knownNodeNames, addWarning, seenPaths),
+    );
+    return;
+  }
+
+  if (!isRecord(value)) return;
+  for (const [key, child] of Object.entries(value)) {
+    inspectExpressionNodeReferences(child, jsonPath + "." + key, knownNodeNames, addWarning, seenPaths);
+  }
+}
 function inspectHttpRequestNode(node, basePath, addWarning) {
   const parameters = isRecord(node.parameters) ? node.parameters : {};
   const url = parameters.url;
@@ -266,9 +311,19 @@ export function validateWorkflow(workflow, options = {}) {
     }
   }
 
+  const seenExpressionReferences = new Set();
   safeNodes.forEach((node, index) => {
     if (!isRecord(node) || !isNonEmptyString(node.name)) return;
     if (node.type === "n8n-nodes-base.stickyNote") return;
+
+    inspectExpressionNodeReferences(
+      node.parameters,
+      `nodes[${index}].parameters`,
+      knownNodeNames,
+      addWarning,
+      seenExpressionReferences,
+    );
+
     if (!connectedNodes.has(node.name)) {
       addWarning("WG103", `nodes[${index}]`, `Node ${JSON.stringify(node.name)} is not connected to any workflow edge.`);
     }
