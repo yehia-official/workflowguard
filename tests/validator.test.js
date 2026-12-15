@@ -177,3 +177,53 @@ test("accepts an HTTP Request node with a positive timeout", () => {
   const result = validateWorkflow(workflow);
   assert.equal(result.warnings.some((issue) => issue.code === "WG202"), false);
 });
+
+
+test("warns when an HTTP Request node uses a cleartext HTTP URL", () => {
+  const workflow = validWorkflow();
+  workflow.nodes[1].type = "n8n-nodes-base.httpRequest";
+  workflow.nodes[1].parameters = { url: "http://api.example.com/v1", options: { timeout: 15000 } };
+  const result = validateWorkflow(workflow);
+  assert.ok(result.warnings.some((issue) => issue.code === "WG203"));
+});
+
+test("does not warn for HTTPS URLs or expression-based URLs", () => {
+  const secure = validWorkflow();
+  secure.nodes[1].type = "n8n-nodes-base.httpRequest";
+  secure.nodes[1].parameters = { url: "https://api.example.com/v1", options: { timeout: 15000 } };
+  const expression = validWorkflow();
+  expression.nodes[1].type = "n8n-nodes-base.httpRequest";
+  expression.nodes[1].parameters = { url: "={{$json.endpoint}}", options: { timeout: 15000 } };
+  assert.equal(validateWorkflow(secure).warnings.some((issue) => issue.code === "WG203"), false);
+  assert.equal(validateWorkflow(expression).warnings.some((issue) => issue.code === "WG203"), false);
+});
+
+test("warns when HTTP Request disables TLS certificate validation", () => {
+  const workflow = validWorkflow();
+  workflow.nodes[1].type = "n8n-nodes-base.httpRequest";
+  workflow.nodes[1].parameters = { url: "https://api.example.com", allowUnauthorizedCerts: true, options: { timeout: 15000 } };
+  assert.ok(validateWorkflow(workflow).warnings.some((issue) => issue.code === "WG204"));
+});
+
+test("does not warn when HTTP Request keeps TLS certificate validation enabled", () => {
+  const workflow = validWorkflow();
+  workflow.nodes[1].type = "n8n-nodes-base.httpRequest";
+  workflow.nodes[1].parameters = { url: "https://api.example.com", allowUnauthorizedCerts: false, options: { timeout: 15000 } };
+  assert.equal(validateWorkflow(workflow).warnings.some((issue) => issue.code === "WG204"), false);
+});
+
+test("warns when HTTP Request has credential references but authentication is none", () => {
+  const workflow = validWorkflow();
+  workflow.nodes[1].type = "n8n-nodes-base.httpRequest";
+  workflow.nodes[1].parameters = { url: "https://api.example.com", authentication: "none", options: { timeout: 15000 } };
+  workflow.nodes[1].credentials = { httpHeaderAuth: { id: "credential-1", name: "API Header" } };
+  assert.ok(validateWorkflow(workflow).warnings.some((issue) => issue.code === "WG205"));
+});
+
+test("does not warn about credentials when a credential-backed auth mode is selected", () => {
+  const workflow = validWorkflow();
+  workflow.nodes[1].type = "n8n-nodes-base.httpRequest";
+  workflow.nodes[1].parameters = { url: "https://api.example.com", authentication: "genericCredentialType", options: { timeout: 15000 } };
+  workflow.nodes[1].credentials = { httpHeaderAuth: { id: "credential-1", name: "API Header" } };
+  assert.equal(validateWorkflow(workflow).warnings.some((issue) => issue.code === "WG205"), false);
+});
