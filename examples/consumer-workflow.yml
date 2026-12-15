@@ -1,0 +1,27 @@
+name: Validate n8n exports
+
+on:
+  push:
+    paths:
+      - "workflows/**/*.json"
+      - ".github/workflows/validate-n8n.yml"
+  pull_request:
+    paths:
+      - "workflows/**/*.json"
+      - ".github/workflows/validate-n8n.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate exported workflows
+        uses: yehia-official/workflowguard@v1
+        with:
+          path: workflows/
+          strict: true

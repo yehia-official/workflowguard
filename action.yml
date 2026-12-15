@@ -1,0 +1,30 @@
+name: WorkflowGuard
+description: Validate exported n8n workflow JSON files.
+author: Yehia Mohammed
+inputs:
+  path:
+    description: A JSON file or directory containing exported n8n workflows.
+    required: true
+    default: workflow/
+  strict:
+    description: Treat warnings as failures.
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - name: Validate n8n workflows
+      shell: bash
+      env:
+        WORKFLOWGUARD_PATH: ${{ inputs.path }}
+        WORKFLOWGUARD_STRICT: ${{ inputs.strict }}
+      run: |
+        args=("$WORKFLOWGUARD_PATH")
+        if [[ "$WORKFLOWGUARD_STRICT" == "true" ]]; then
+          args+=(--strict)
+        fi
+        node "$GITHUB_ACTION_PATH/src/cli.js" "${args[@]}"
