@@ -23,7 +23,7 @@ test("prints help and version", () => {
 
   const version = runCli(["--version"]);
   assert.equal(version.status, 0);
-  assert.match(version.stdout.trim(), /^0\.2\.0$/);
+  assert.match(version.stdout.trim(), /^0\.3\.0$/);
 });
 
 test("validates the example workflow through the CLI", () => {

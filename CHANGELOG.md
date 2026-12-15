@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — Safer HTTP Request configuration
+
+- Warn when HTTP Request nodes use cleartext `http://` URLs.
+- Warn when HTTP Request nodes disable TLS certificate validation.
+- Detect HTTP Request nodes that contain credential references while authentication is set to `none`.
+- Add regression tests for secure URLs, expressions, TLS validation, and credential authentication modes.
+- Document the additional security diagnostics and npm CLI installation commands.
+
 ## 0.2.0 — Security and reliability checks
 
 - Detect likely hardcoded secrets in node parameters without printing secret values.

@@ -7,6 +7,7 @@
 A dependency-free Node.js CLI and GitHub Action for structural, security, and reliability checks on exported n8n workflow JSON.
 
 [![CI](https://github.com/yehia-official/workflowguard/actions/workflows/ci.yml/badge.svg)](https://github.com/yehia-official/workflowguard/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@yehia-official/workflowguard)](https://www.npmjs.com/package/@yehia-official/workflowguard)
 [![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3DA639.svg)](LICENSE)
 
@@ -31,7 +32,8 @@ WorkflowGuard checks the parts of that contract that can be validated statically
 - Connection source nodes, destination nodes, connection types, and non-negative output indexes.
 - Disconnected nodes as warnings, with n8n sticky notes excluded from that warning.
 - Likely hardcoded secrets in node parameters, with values deliberately omitted from diagnostics.
-- HTTP Request nodes without a positive timeout.
+- HTTP Request nodes without a positive timeout, using cleartext `http://` URLs, or disabling TLS certificate validation.
+- HTTP Request nodes that contain credential references while `authentication` is set to `none`, which can cause n8n to ignore those credentials.
 
 WorkflowGuard reports stable diagnostic codes (`WG001`, `WG002`, …), JSON paths, and actionable messages. Secret scanning is heuristic and conservative; keep sensitive values in n8n Credentials or environment variables. Use `--strict` to make warnings fail CI. See the [diagnostic reference](docs/diagnostics.md) for the full code list.
 
@@ -39,29 +41,35 @@ WorkflowGuard reports stable diagnostic codes (`WG001`, `WG002`, …), JSON path
 
 **Requirements:** Node.js 22 or newer. WorkflowGuard has no runtime dependencies.
 
+Install globally:
+
 ```bash
-git clone https://github.com/yehia-official/workflowguard.git
-cd workflowguard
-npm test
-node src/cli.js path/to/exported-workflow.json
+npm install --global @yehia-official/workflowguard
+workflowguard ./workflows --strict
+```
+
+Or run it without a global install:
+
+```bash
+npx --yes --package=@yehia-official/workflowguard -- workflowguard ./workflows --strict
+```
+
+Validate one exported workflow:
+
+```bash
+workflowguard path/to/exported-workflow.json
 ```
 
 Validate every JSON file in a directory (recursively):
 
 ```bash
-node src/cli.js ./workflows
-```
-
-Treat warnings as failures:
-
-```bash
-node src/cli.js ./workflows --strict
+workflowguard ./workflows
 ```
 
 Get a machine-readable report:
 
 ```bash
-node src/cli.js ./workflows --json
+workflowguard ./workflows --json
 ```
 
 ## Example output
@@ -108,17 +116,6 @@ jobs:
 ```
 
 The composite action is defined at the repository root in [`action.yml`](action.yml). A complete consumer-workflow example is available in [`examples/consumer-workflow.yml`](examples/consumer-workflow.yml). That file is a template for a repository using WorkflowGuard; it is not the CI workflow that tests this project.
-
-## Use it as a CLI package
-
-The package exposes a `workflowguard` executable and a small validation API. Once the scoped package is published to npm, install it in a project:
-
-```bash
-npm install --save-dev @yehia-official/workflowguard
-npx workflowguard ./workflows --strict
-```
-
-The npm install command becomes available after the scoped package is published. Until then, run the CLI from a clone of this repository.
 
 ## Validation API
 

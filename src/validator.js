@@ -57,6 +57,44 @@ function inspectForHardcodedSecrets(value, jsonPath, addWarning, seenPaths, labe
   }
 }
 
+function inspectHttpRequestNode(node, basePath, addWarning) {
+  const parameters = isRecord(node.parameters) ? node.parameters : {};
+  const url = parameters.url;
+
+  // Static URLs can be checked safely. Expressions are deliberately left to n8n runtime.
+  if (typeof url === "string" && /^\s*http:\/\//i.test(url) && !url.includes("{{")) {
+    addWarning(
+      "WG203",
+      basePath + ".parameters.url",
+      "HTTP Request uses an unencrypted HTTP URL. Prefer HTTPS for external services; plain HTTP may expose data in transit.",
+    );
+  }
+
+  if (parameters.allowUnauthorizedCerts === true) {
+    addWarning(
+      "WG204",
+      basePath + ".parameters.allowUnauthorizedCerts",
+      "HTTP Request is configured to ignore TLS certificate validation. Keep certificate validation enabled outside controlled testing.",
+    );
+  }
+
+  if (parameters.authentication === "none" && isRecord(node.credentials) && Object.keys(node.credentials).length > 0) {
+    addWarning(
+      "WG205",
+      basePath + ".parameters.authentication",
+      "Credential references are present while HTTP Request authentication is set to none. n8n may ignore those credentials; choose a credential-backed authentication mode or remove the unused reference.",
+    );
+  }
+
+  const timeout = isRecord(parameters.options) ? parameters.options.timeout : undefined;
+  if (typeof timeout !== "number" || !Number.isFinite(timeout) || timeout <= 0) {
+    addWarning(
+      "WG202",
+      basePath + ".parameters.options.timeout",
+      "HTTP Request node has no positive timeout configured. Set a finite timeout to avoid requests hanging indefinitely.",
+    );
+  }
+}
 /**
  * Validate the portable structure of an exported n8n workflow.
  * This deliberately does not attempt to execute nodes or verify external credentials.
@@ -128,14 +166,7 @@ export function validateWorkflow(workflow, options = {}) {
     }
 
     if (node.type === "n8n-nodes-base.httpRequest") {
-      const timeout = isRecord(node.parameters?.options) ? node.parameters.options.timeout : undefined;
-      if (typeof timeout !== "number" || !Number.isFinite(timeout) || timeout <= 0) {
-        addWarning(
-          "WG202",
-          `${basePath}.parameters.options.timeout`,
-          "HTTP Request node has no positive timeout configured. Set a finite timeout to avoid requests hanging indefinitely.",
-        );
-      }
+      inspectHttpRequestNode(node, basePath, addWarning);
     }
 
     if (node.position !== undefined) {

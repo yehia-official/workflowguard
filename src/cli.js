@@ -3,7 +3,7 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { validateWorkflow } from "./validator.js";
 
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 
 function printHelp() {
   process.stdout.write(`WorkflowGuard ${VERSION}\n\nValidate exported n8n workflow JSON before import or deployment.\n\nUsage:\n  workflowguard <file-or-directory...> [options]\n\nOptions:\n  --json       Print a machine-readable JSON report\n  --strict     Exit with a failure when warnings are present\n  --help, -h   Show this help\n  --version    Show the version\n\nExamples:\n  workflowguard workflow.json\n  workflowguard ./workflows --strict\n  workflowguard ./workflow-a.json ./workflow-b.json --json\n`);

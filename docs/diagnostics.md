@@ -36,5 +36,10 @@ Errors make the selected file fail validation. Warnings are informational by def
 | `WG103` | Warning | Node is not connected to any workflow edge. |
 | `WG201` | Warning | Node parameters may contain a hardcoded secret. The value is never printed. |
 | `WG202` | Warning | HTTP Request node has no positive timeout configured. |
+| `WG203` | Warning | HTTP Request uses a plain HTTP URL instead of HTTPS. |
+| `WG204` | Warning | HTTP Request is configured to ignore TLS certificate validation. |
+| `WG205` | Warning | HTTP Request has credential references but authentication is set to `none`, so n8n may ignore those credentials. |
 
 Every diagnostic includes a JSON path to help locate the affected field. Codes are intended to remain stable across compatible releases. Secret detection is heuristic: review each finding, and remember that a clean report cannot prove that a workflow contains no secrets.
+
+The HTTP Request security checks follow n8n's node configuration: `allowUnauthorizedCerts` opts out of TLS certificate validation, and credential references paired with `authentication: "none"` may not be used. These checks inspect static exported fields only; dynamic URLs and runtime authentication behavior cannot be fully verified.
