@@ -39,6 +39,9 @@ Errors make the selected file fail validation. Warnings are informational by def
 | `WG203` | Warning | HTTP Request uses a plain HTTP URL instead of HTTPS. |
 | `WG204` | Warning | HTTP Request is configured to ignore TLS certificate validation. |
 | `WG205` | Warning | HTTP Request has credential references but authentication is set to `none`, so n8n may ignore those credentials. |
+| `WG206` | Warning | An n8n expression contains a literal reference to a node name that does not exist in the workflow. |
+
+`WG206` checks common literal reference forms in expression-mode parameter values: `$('Node Name')`, `$node["Node Name"]`, and `$items("Node Name")`. It cannot resolve dynamically computed node names, does not parse arbitrary Code node source, and does not determine whether a referenced node executes on the current branch. Treat it as a targeted static warning, not a proof that every expression is valid.
 
 Every diagnostic includes a JSON path to help locate the affected field. Codes are intended to remain stable across compatible releases. Secret detection is heuristic: review each finding, and remember that a clean report cannot prove that a workflow contains no secrets.
 
