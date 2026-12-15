@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" role="img" aria-labelledby="title desc">
+  <title id="title">WorkflowGuard validation pipeline</title>
+  <desc id="desc">An exported n8n JSON workflow passes through parsing, structural and connection checks, security and expression audits, then produces a pass, warning, or error report.</desc>
+  <defs>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3C5"/><stop offset="1" stop-color="#9BEA35"/></linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17243A"/><stop offset="1" stop-color="#101A2B"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020617" flood-opacity=".42"/></filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#5E7897"/></marker>
+  </defs>
+  <rect x="1" y="1" width="1198" height="438" rx="28" fill="#0B1220" stroke="#26364D" stroke-width="2"/>
+  <text x="48" y="58" fill="#F4F8FF" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="25" font-weight="700">A preflight check for every workflow change</text>
+  <text x="48" y="88" fill="#91A4BE" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15">Static analysis only — your workflow is never executed.</text>
+  <g filter="url(#shadow)">
+    <rect x="48" y="142" width="210" height="184" rx="20" fill="url(#panel)" stroke="#31445F"/>
+    <rect x="294" y="142" width="210" height="184" rx="20" fill="url(#panel)" stroke="#31445F"/>
+    <rect x="540" y="142" width="210" height="184" rx="20" fill="url(#panel)" stroke="#31445F"/>
+    <rect x="786" y="142" width="366" height="184" rx="20" fill="url(#panel)" stroke="#31445F"/>
+  </g>
+  <path d="M112 188h48l22 22v59h-70z" fill="#1C2F49" stroke="#61CFC3" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M160 188v23h22M126 230h43M126 244h43" fill="none" stroke="#D8E5F5" stroke-width="3" stroke-linecap="round"/>
+  <text x="153" y="292" fill="#EAF1FB" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="17" font-weight="700" text-anchor="middle">n8n export</text>
+  <text x="153" y="313" fill="#91A4BE" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="12" text-anchor="middle">workflow.json</text>
+  <g fill="none" stroke="#61CFC3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M399 190v20m-34 24h68m-68 0v25m68-25v25"/>
+    <rect x="386" y="174" width="26" height="20" rx="6" fill="#203C50"/>
+    <rect x="352" y="234" width="26" height="20" rx="6" fill="#203C50"/>
+    <rect x="420" y="234" width="26" height="20" rx="6" fill="#203C50"/>
+  </g>
+  <text x="399" y="292" fill="#EAF1FB" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="17" font-weight="700" text-anchor="middle">Validate structure</text>
+  <text x="399" y="313" fill="#91A4BE" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="12" text-anchor="middle">nodes · IDs · connections</text>
+  <path d="M645 174l36 13v28c0 24-16 38-36 48-20-10-36-24-36-48v-28z" fill="#15384A" stroke="url(#accent)" stroke-width="3"/>
+  <path d="M628 213l12 12 23-27" fill="none" stroke="#B7F66A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="645" y="292" fill="#EAF1FB" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="17" font-weight="700" text-anchor="middle">Audit risks</text>
+  <text x="645" y="313" fill="#91A4BE" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="12" text-anchor="middle">secrets · HTTP · expressions</text>
+  <text x="818" y="180" fill="#EAF1FB" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="17" font-weight="700">Actionable report</text>
+  <rect x="818" y="202" width="146" height="42" rx="11" fill="#123B32" stroke="#237D61"/>
+  <circle cx="839" cy="223" r="6" fill="#4ADE80"/>
+  <text x="855" y="228" fill="#B9F7D0" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14" font-weight="700">PASS</text>
+  <rect x="978" y="202" width="146" height="42" rx="11" fill="#3B3218" stroke="#8B6E2A"/>
+  <circle cx="999" cy="223" r="6" fill="#FACC15"/>
+  <text x="1015" y="228" fill="#FDE68A" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14" font-weight="700">WARNINGS</text>
+  <rect x="818" y="258" width="306" height="42" rx="11" fill="#421F2A" stroke="#8C384C"/>
+  <circle cx="839" cy="279" r="6" fill="#FB7185"/>
+  <text x="855" y="284" fill="#FECDD3" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14" font-weight="700">ERRORS · CI FAIL</text>
+  <path d="M260 234h26M506 234h26M752 234h26" stroke="#5E7897" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+  <text x="600" y="390" fill="#6F849F" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="12" text-anchor="middle" letter-spacing="2">LOCAL CLI  /  GITHUB ACTION  /  SAME VALIDATOR</text>
+</svg>
