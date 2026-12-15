@@ -227,3 +227,62 @@ test("does not warn about credentials when a credential-backed auth mode is sele
   workflow.nodes[1].credentials = { httpHeaderAuth: { id: "credential-1", name: "API Header" } };
   assert.equal(validateWorkflow(workflow).warnings.some((issue) => issue.code === "WG205"), false);
 });
+
+test("warns when an n8n expression references a node that does not exist", () => {
+  const workflow = validWorkflow();
+  workflow.nodes[1].parameters = {
+    email: "={{ $('Deleted Node').item.json.email }}",
+  };
+  const result = validateWorkflow(workflow);
+  const finding = result.warnings.find((issue) => issue.code === "WG206");
+  assert.ok(finding);
+  assert.match(finding.path, /nodes\[1\]\.parameters\.email/);
+  assert.match(finding.message, /Deleted Node/);
+  assert.equal(result.valid, true, "static reference findings remain warnings by default");
+});
+
+test("checks supported legacy node reference syntaxes", () => {
+  const workflow = validWorkflow();
+  workflow.nodes[1].parameters = {
+    legacyNode: '={{ $node["Removed Node"].json.id }}',
+    legacyItems: "={{ $items('Another Removed Node')[0].json.id }}",
+  };
+  const result = validateWorkflow(workflow);
+  const findings = result.warnings.filter((issue) => issue.code === "WG206");
+  assert.equal(findings.length, 2);
+  assert.ok(findings.some((issue) => issue.message.includes("Removed Node")));
+  assert.ok(findings.some((issue) => issue.message.includes("Another Removed Node")));
+});
+
+test("does not warn when expression references resolve to existing workflow nodes", () => {
+  const workflow = validWorkflow();
+  workflow.nodes[1].parameters = {
+    modern: "={{ $('Manual Trigger').item.json.event }}",
+    legacy: '={{ $node["Prepare Data"].json.value }}',
+    items: "={{ $items('Finish')[0].json.status }}",
+  };
+  const result = validateWorkflow(workflow);
+  assert.equal(result.warnings.some((issue) => issue.code === "WG206"), false);
+});
+
+test("ignores dynamic node references and non-expression documentation text", () => {
+  const workflow = validWorkflow();
+  workflow.nodes[1].parameters = {
+    dynamic: "={{ $('' + $json.target).item.json.value }}",
+    description: "Example: $('Not A Node') is shown here as plain text.",
+  };
+  const result = validateWorkflow(workflow);
+  assert.equal(result.warnings.some((issue) => issue.code === "WG206"), false);
+});
+
+test("does not scan sticky note documentation for expression references", () => {
+  const workflow = validWorkflow();
+  workflow.nodes.push({
+    id: "note-2",
+    name: "Reference example",
+    type: "n8n-nodes-base.stickyNote",
+    parameters: { content: "Example syntax: {{ $('Deleted Node').item.json.id }}" },
+  });
+  const result = validateWorkflow(workflow);
+  assert.equal(result.warnings.some((issue) => issue.code === "WG206"), false);
+});
