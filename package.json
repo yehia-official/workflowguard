@@ -15,8 +15,14 @@
   },
   "files": [
     "src/",
+    "docs/",
+    "examples/",
+    "action.yml",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md"
   ],
   "scripts": {
     "test": "node --test",
