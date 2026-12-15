@@ -62,7 +62,7 @@ function inspectHttpRequestNode(node, basePath, addWarning) {
   const url = parameters.url;
 
   // Static URLs can be checked safely. Expressions are deliberately left to n8n runtime.
-  if (typeof url === "string" && /^\\s*http:\/\//i.test(url) && !url.includes("{{")) {
+  if (typeof url === "string" && /^\s*http:\/\//i.test(url) && !url.includes("{{")) {
     addWarning(
       "WG203",
       basePath + ".parameters.url",
