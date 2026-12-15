@@ -96,7 +96,7 @@ test("emits GitHub annotations and appends a job summary", async () => {
     assert.ok(result.stdout.includes("::warning file=examples/with-warning.json,title=WorkflowGuard WG103::"));
     const summary = await readFile(summaryPath, "utf8");
     assert.match(summary, /## WorkflowGuard report/);
-    assert.ok(summary.includes("| Warnings | 1 |"));
+    assert.ok(summary.includes("| Warnings | 2 |"));
     assert.match(summary, /WG103/);
   } finally {
     await rm(directory, { recursive: true, force: true });
