@@ -275,6 +275,27 @@ The test suite runs with Node.js 22, 24, and 26 in GitHub Actions.
 
 Bug reports, focused pull requests, and additional regression fixtures are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
+## Real-world testing
+
+WorkflowGuard is looking for n8n builders to try it on real development workflows and CI pipelines.
+
+Install it with npm:
+
+```bash
+npm install --global @yehia-official/workflowguard
+workflowguard ./workflows --strict
+```
+
+Or run it without a global install:
+
+```bash
+npx --yes --package=@yehia-official/workflowguard -- workflowguard ./workflows --strict
+```
+
+We would especially value reports about confusing diagnostics, false positives, missed issues, and setup friction. Share your experience through the [real-world testing feedback form](https://github.com/yehia-official/workflowguard/issues/new?template=real-world-feedback.yml).
+
+**Privacy:** Do not upload exported production workflows, credentials, customer data, or screenshots containing sensitive information. Share sanitized diagnostic output and the minimum context needed to reproduce the issue.
+
 ## Security
 
 Please report suspected vulnerabilities privately using the instructions in [SECURITY.md](SECURITY.md). Do not include real credentials or sensitive workflow exports in public issues.

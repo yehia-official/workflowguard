@@ -1,0 +1,71 @@
+name: Real-world testing feedback
+description: Share what happened when you ran WorkflowGuard against an n8n workflow.
+title: "[Real-world feedback]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing WorkflowGuard. Please do not attach exported production workflows, credentials, customer data, or screenshots containing sensitive information.
+
+        Share only sanitized diagnostics and the minimum context needed to understand the result. WorkflowGuard is a static validator; it does not execute workflows or confirm runtime behavior.
+  - type: input
+    id: workflowguard_version
+    attributes:
+      label: WorkflowGuard version
+      description: For example, 0.5.0.
+      placeholder: 0.5.0
+    validations:
+      required: true
+  - type: input
+    id: node_version
+    attributes:
+      label: Node.js version
+      placeholder: "22.x"
+    validations:
+      required: true
+  - type: dropdown
+    id: usage
+    attributes:
+      label: How did you run WorkflowGuard?
+      options:
+        - CLI
+        - GitHub Actions
+        - Node.js API
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: What best describes the result?
+      options:
+        - Worked as expected
+        - False positive
+        - Missed an issue
+        - Installation or setup problem
+        - GitHub Actions integration problem
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      description: Describe the workflow situation without sharing private workflow content.
+      placeholder: I expected the validator to...
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What actually happened?
+      description: Include the command used and sanitized diagnostic codes/output. Remove URLs, identifiers, tokens, and business data.
+      placeholder: "Command: workflowguard ./workflows --strict\nResult: ..."
+    validations:
+      required: true
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: Anything else?
+      description: Optional. Describe your n8n use case at a high level.
+    validations:
+      required: false
