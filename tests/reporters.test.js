@@ -32,12 +32,12 @@ test("creates SARIF with rule metadata, severity, JSON path, and source URI", ()
 
 test("creates strict GitHub error annotations with file paths", () => {
   const output = createGitHubAnnotations(reports, { workspace: "/workspace", strict: true });
-  assert.match(output, /^::error file=workflows\\/order\\.json,title=WorkflowGuard WG206::/);
+  assert.ok(output.startsWith("::error file=workflows/order.json,title=WorkflowGuard WG206::"));
 });
 
 test("creates Markdown summary metrics and escapes table cells", () => {
   const output = createGitHubSummary(reports, summary, { workspace: "/workspace" });
-  assert.match(output, /\\| Files inspected \\| 1 \\|/);
-  assert.match(output, /workflows\\/order\\.json/);
-  assert.match(output, /A \\\\| B/);
+  assert.ok(output.includes("| Files inspected | 1 |"));
+  assert.ok(output.includes("workflows/order.json"));
+  assert.ok(output.includes("A " + String.fromCharCode(92) + "| B"));
 });

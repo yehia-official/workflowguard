@@ -55,12 +55,12 @@ test("prints a SARIF 2.1.0 report with rule metadata and file locations", () => 
   assert.equal(result.status, 0, result.stderr);
   const report = JSON.parse(result.stdout);
   assert.equal(report.version, "2.1.0");
-  assert.match(report.$schema, /sarif-2\\.1\\.0/);
+  assert.ok(report.$schema.includes("sarif-2.1.0"));
   assert.equal(report.runs[0].tool.driver.name, "WorkflowGuard");
   assert.ok(report.runs[0].tool.driver.rules.some((rule) => rule.id === "WG103"));
   const finding = report.runs[0].results.find((item) => item.ruleId === "WG103");
   assert.equal(finding.level, "warning");
-  assert.match(finding.locations[0].physicalLocation.artifactLocation.uri, /examples\\/with-warning\\.json$/);
+  assert.ok(finding.locations[0].physicalLocation.artifactLocation.uri.endsWith("examples/with-warning.json"));
 });
 
 test("keeps SARIF stdout clean in GitHub Actions", () => {
@@ -78,7 +78,7 @@ test("writes a SARIF file while preserving text output", async () => {
   try {
     const result = runCli(["examples/valid-workflow.json", "--sarif-file", output]);
     assert.equal(result.status, 0, result.stderr + result.stdout);
-    assert.match(result.stdout, /1\\/1 files passed/);
+    assert.ok(result.stdout.includes("1/1 files passed"));
     assert.equal(JSON.parse(await readFile(output, "utf8")).version, "2.1.0");
   } finally {
     await rm(directory, { recursive: true, force: true });
@@ -93,10 +93,10 @@ test("emits GitHub annotations and appends a job summary", async () => {
       env: { GITHUB_ACTIONS: "true", GITHUB_WORKSPACE: root, GITHUB_STEP_SUMMARY: summaryPath },
     });
     assert.equal(result.status, 0, result.stderr + result.stdout);
-    assert.match(result.stdout, /::warning file=examples\\/with-warning\\.json,title=WorkflowGuard WG103::/);
+    assert.ok(result.stdout.includes("::warning file=examples/with-warning.json,title=WorkflowGuard WG103::"));
     const summary = await readFile(summaryPath, "utf8");
     assert.match(summary, /## WorkflowGuard report/);
-    assert.match(summary, /\\| Warnings \\| 1 \\|/);
+    assert.ok(summary.includes("| Warnings | 1 |"));
     assert.match(summary, /WG103/);
   } finally {
     await rm(directory, { recursive: true, force: true });
@@ -108,7 +108,7 @@ test("promotes warning annotations to errors in strict mode", () => {
     env: { GITHUB_ACTIONS: "true", GITHUB_WORKSPACE: root },
   });
   assert.equal(result.status, 1);
-  assert.match(result.stdout, /::error file=examples\\/with-warning\\.json,title=WorkflowGuard WG103::/);
+  assert.ok(result.stdout.includes("::error file=examples/with-warning.json,title=WorkflowGuard WG103::"));
 });
 
 test("rejects invalid report formats and missing SARIF paths", () => {
