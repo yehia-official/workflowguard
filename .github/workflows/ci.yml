@@ -34,3 +34,11 @@ jobs:
 
       - name: Validate example workflow
         run: npm run validate:example
+
+      - name: Validate SARIF output
+        run: node src/cli.js examples/with-warning.json --format sarif > "$RUNNER_TEMP/workflowguard.sarif"
+
+      - name: Check SARIF document metadata
+        run: node --input-type=module -e "import { readFile } from 'node:fs/promises'; const doc = JSON.parse(await readFile(process.env.SARIF_FILE, 'utf8')); if (doc.version !== '2.1.0' || doc.runs[0].tool.driver.name !== 'WorkflowGuard') process.exit(1);"
+        env:
+          SARIF_FILE: ${{ runner.temp }}/workflowguard.sarif

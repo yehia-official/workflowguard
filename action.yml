@@ -1,5 +1,5 @@
 name: WorkflowGuard
-description: Validate exported n8n workflow JSON files.
+description: Validate exported n8n workflow JSON and report findings in GitHub Actions.
 author: Yehia Mohammed
 inputs:
   path:
@@ -10,6 +10,10 @@ inputs:
     description: Treat warnings as failures.
     required: false
     default: "false"
+  sarif-file:
+    description: Optional path to also write a SARIF 2.1.0 report for GitHub Code Scanning.
+    required: false
+    default: ""
 runs:
   using: composite
   steps:
@@ -22,9 +26,13 @@ runs:
       env:
         WORKFLOWGUARD_PATH: ${{ inputs.path }}
         WORKFLOWGUARD_STRICT: ${{ inputs.strict }}
+        WORKFLOWGUARD_SARIF_FILE: ${{ inputs.sarif-file }}
       run: |
         args=("$WORKFLOWGUARD_PATH")
         if [[ "$WORKFLOWGUARD_STRICT" == "true" ]]; then
           args+=(--strict)
+        fi
+        if [[ -n "$WORKFLOWGUARD_SARIF_FILE" ]]; then
+          args+=(--sarif-file "$WORKFLOWGUARD_SARIF_FILE")
         fi
         node "$GITHUB_ACTION_PATH/src/cli.js" "${args[@]}"
