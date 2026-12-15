@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — Expression reference integrity
+
+- Detect literal n8n expression references to node names missing from the exported workflow (`WG206`).
+- Cover modern `$('Node')`, legacy `$node["Node"]`, and `$items("Node")` reference forms.
+- Keep the rule advisory to avoid treating dynamic references or branch execution semantics as statically provable.
+- Add regression tests for missing, existing, legacy, dynamic, and sticky-note references.
+
 ## 0.3.0 — Safer HTTP Request configuration
 
 - Warn when HTTP Request nodes use cleartext `http://` URLs.
