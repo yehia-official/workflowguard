@@ -236,6 +236,8 @@ The repository CI runs syntax checks and tests on Node.js 22, 24, and 26, valida
 
 Bug reports, focused pull requests, and sanitized real-world test feedback are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [real-world testing feedback form](https://github.com/yehia-official/workflowguard/issues/new?template=real-world-feedback.yml).
 
+**Using n8n in real projects?** I'm looking for 10 external testers for v0.5.0. See the [real-world testing call](https://github.com/yehia-official/workflowguard/issues/7) and share what worked, what didn't, and what the checks missed.
+
 Do not publish exported production workflows, credentials, customer data, or secret values in an issue. Report suspected vulnerabilities privately using [SECURITY.md](SECURITY.md).
 
 ## License
