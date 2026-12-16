@@ -20,7 +20,12 @@
 
 ---
 
-## A workflow can be valid JSON and still be unsafe to ship.
+## 
+<p align="center">
+  <img src="assets/readme-hero.svg" alt="WorkflowGuard validation pipeline" width="100%" />
+</p>
+
+A workflow can be valid JSON and still be unsafe to ship.
 
 An n8n export may parse successfully while a connection points to a deleted node, an expression references a renamed node, or an HTTP Request is missing a timeout. These problems are easier and cheaper to fix before a workflow is imported or deployed.
 
