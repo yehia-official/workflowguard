@@ -28,9 +28,19 @@ function isTemplatedOrPlaceholder(value) {
 
 function inspectForHardcodedSecrets(value, jsonPath, addWarning, seenPaths, label = "") {
   if (typeof value === "string") {
-    if (isTemplatedOrPlaceholder(value)) return;
+    const hasTemplateExpression = /\\{\\{[\\s\\S]*?\\}\\}/.test(value);
+    const candidate = hasTemplateExpression
+      ? value.replace(/\\{\\{[\\s\\S]*?\\}\\}/g, "").replace(/^\\s*=\\s*$/, "").trim()
+      : value.trim();
+
+    // Inspect the literal parts around n8n expressions. A dynamic-only value such as
+    // "Bearer {{$env.API_TOKEN}}" is not a hardcoded secret, but a real token next to
+    // an expression must not be hidden from the scanner.
+    if (isTemplatedOrPlaceholder(candidate)) return;
+    if (hasTemplateExpression && /^(?:Bearer|Basic)\\s*$/i.test(candidate)) return;
+
     const labelledSecret = secretLabelPattern.test(label);
-    const recognisedSecret = secretValuePatterns.some((pattern) => pattern.test(value));
+    const recognisedSecret = secretValuePatterns.some((pattern) => pattern.test(candidate));
     if ((labelledSecret || recognisedSecret) && !seenPaths.has(jsonPath)) {
       seenPaths.add(jsonPath);
       addWarning(
