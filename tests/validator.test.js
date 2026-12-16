@@ -148,6 +148,25 @@ test("warns about hardcoded secrets without printing their values", () => {
   assert.match(finding.message, /value is intentionally not shown/i);
 });
 
+test("detects hardcoded secret literals even when mixed with n8n expressions", () => {
+  const workflow = validWorkflow();
+  const secret = "ghp_1234567890abcdefghijklmnopqrstuvwxyzABCD";
+  workflow.nodes[1].parameters = {
+    apiKey: `${secret}{{$json.suffix}}`,
+    headerParameters: {
+      parameters: [{ name: "Authorization", value: `Bearer ${secret}{{$json.dynamicSuffix}}` }],
+    },
+  };
+
+  const result = validateWorkflow(workflow);
+  const findings = result.warnings.filter((issue) => issue.code === "WG201");
+
+  assert.equal(findings.length, 2);
+  assert.ok(findings.some((issue) => issue.path.endsWith(".apiKey")));
+  assert.ok(findings.some((issue) => issue.path.includes("headerParameters")));
+  assert.equal(JSON.stringify(findings).includes(secret), false);
+});
+
 test("does not flag environment expressions, placeholders, or credential references", () => {
   const workflow = validWorkflow();
   workflow.nodes[1].parameters = {
