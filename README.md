@@ -1,75 +1,85 @@
 <div align="center">
 
-<img src="assets/workflowguard-logo.svg" alt="WorkflowGuard logo" width="148" />
+<img src="assets/workflowguard-logo.svg" alt="WorkflowGuard" width="112" />
 
-<h1>WorkflowGuard</h1>
+# WorkflowGuard
 
-<p><strong>Validate n8n workflows before they reach production.</strong></p>
+### The preflight check for n8n workflows.
 
-<p>A dependency-free Node.js CLI, static validator, and GitHub Action for catching structural issues, risky HTTP settings, exposed secrets, and broken node references in exported n8n workflow JSON.</p>
+**Catch broken workflow structure and risky configuration before an export reaches review, import, or deployment.**
 
-<p>
-  <a href="https://github.com/yehia-official/workflowguard/actions/workflows/ci.yml"><img src="https://github.com/yehia-official/workflowguard/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://www.npmjs.com/package/@yehia-official/workflowguard"><img src="https://img.shields.io/npm/v/@yehia-official/workflowguard" alt="npm version" /></a>
-  <a href="https://www.npmjs.com/package/@yehia-official/workflowguard"><img src="https://img.shields.io/npm/dm/@yehia-official/workflowguard" alt="npm downloads" /></a>
-  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white" alt="Node.js 22+" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639.svg" alt="MIT License" /></a>
-</p>
+[![CI](https://github.com/yehia-official/workflowguard/actions/workflows/ci.yml/badge.svg)](https://github.com/yehia-official/workflowguard/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/@yehia-official/workflowguard?logo=npm)](https://www.npmjs.com/package/@yehia-official/workflowguard)
+[![npm downloads](https://img.shields.io/npm/dm/@yehia-official/workflowguard)](https://www.npmjs.com/package/@yehia-official/workflowguard)
+[![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![License](https://img.shields.io/badge/License-MIT-2ea44f.svg)](LICENSE)
 
-<p>
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#what-it-checks">What it checks</a> ·
-  <a href="#github-actions">GitHub Actions</a> ·
-  <a href="docs/diagnostics.md">Diagnostics</a>
-</p>
+[Install](#-get-started) · [Checks](#-what-it-checks) · [GitHub Actions](#-put-it-in-ci) · [Diagnostics](docs/diagnostics.md)
 
 </div>
 
 ---
 
-## Why WorkflowGuard?
+## A workflow can be valid JSON and still be unsafe to ship.
 
-An n8n workflow can be valid JSON and still contain broken connections, references to renamed nodes, or unsafe HTTP Request settings. Those issues are easier to catch before a workflow is imported, merged, or deployed.
+An n8n export may parse successfully while a connection points to a deleted node, an expression references a renamed node, or an HTTP Request is missing a timeout. These problems are easier and cheaper to fix before a workflow is imported or deployed.
 
-**WorkflowGuard is a preflight quality and security gate for exported n8n workflows.** It inspects workflow files locally, reports actionable diagnostics with stable codes and JSON paths, and can turn warnings into CI failures.
-
-It does not execute workflows, contact your services, or print detected secret values.
-
-## How it works
+**WorkflowGuard is a static preflight validator for exported n8n workflow JSON.** Run it locally, call it from Node.js, or make it a GitHub Actions quality gate.
 
 <p align="center">
-  <img src="assets/validation-pipeline.svg" alt="WorkflowGuard pipeline: n8n export, structural validation, security audit, and actionable report" width="100%" />
+  <img src="assets/validation-pipeline.svg" alt="WorkflowGuard validation pipeline" width="100%" />
 </p>
 
-Use the same validator from your terminal or in a GitHub Actions workflow.
+## At a glance
+
+| For | What it provides |
+| --- | --- |
+| **n8n builders** | Fast feedback on malformed graphs, disconnected nodes, likely exposed secrets, and risky HTTP settings. |
+| **Automation teams** | A repeatable check that can run before workflow imports and pull-request merges. |
+| **Platform / security teams** | Stable diagnostic codes, JSON paths, text/JSON/SARIF reports, and CI annotations. |
+| **Node.js tool authors** | A small validation API that can be embedded in another preflight process. |
+
+## How the checks fit together
+
+```mermaid
+flowchart TD
+    A["Export workflow JSON from n8n"] --> B["Parse and inspect structure"]
+    B --> C["Validate nodes and connection graph"]
+    C --> D["Audit secret and HTTP configuration"]
+    D --> E["Check literal expression references"]
+    E --> F{"Errors or strict warnings?"}
+    F -->|No| G["PASS — continue your pipeline"]
+    F -->|Yes| H["FAIL — fix the reported paths"]
+    H --> I["Text / JSON / SARIF diagnostics"]
+    G --> J["Import or deploy using your own process"]
+```
 
 ## What it checks
 
 <p align="center">
-  <img src="assets/coverage-map.svg" alt="WorkflowGuard coverage across structure and connections, security hygiene, and expression integrity" width="100%" />
+  <img src="assets/coverage-map.svg" alt="WorkflowGuard structural, security, reliability and expression checks" width="100%" />
 </p>
 
-### 1. Workflow structure and connections
+### 1. Structure and connection integrity
 
-- Valid JSON and an object-shaped workflow root.
-- A non-empty `nodes` array.
+- JSON parsing and workflow root shape.
 - Required node names, IDs, and types.
 - Duplicate node names and IDs.
-- Node parameter, position, type-version, and credential-reference shapes.
-- Connection objects, nested output groups, source nodes, destination nodes, connection types, and non-negative output indexes.
-- Disconnected-node warnings, with n8n sticky notes excluded from that warning.
+- Parameter, position, type-version, and credential-reference shapes.
+- Connection sources, destinations, output groups, types, and indexes.
+- Disconnected-node warnings (n8n sticky notes are excluded from that warning).
 
 ### 2. Security and reliability signals
 
-- Likely hardcoded secrets in node parameters. **Secret values are never included in diagnostics.**
+- Likely hardcoded secrets in node parameters. **Detected values are never printed.**
 - HTTP Request nodes without a positive timeout.
-- Plain `http://` URLs instead of HTTPS.
-- HTTP Request nodes configured to ignore TLS certificate validation.
-- Credential references paired with `authentication: "none"`, which can cause n8n to ignore those credentials.
+- Static `http://` URLs that should normally use HTTPS.
+- TLS certificate validation disabled.
+- Credential references paired with `authentication: "none"`.
 
-### 3. Expression reference integrity
+### 3. Literal expression-reference integrity
 
-WorkflowGuard detects common literal references to node names that do not exist in the exported workflow:
+Common references to node names that no longer exist are flagged:
 
 ```js
 $('Prepare Report')
@@ -77,86 +87,72 @@ $node["Prepare Report"]
 $items("Prepare Report")
 ```
 
-This check runs on expression-mode parameter values. It does not resolve dynamically computed names, parse arbitrary Code node source, or determine branch execution order. The finding is a warning, not proof that an expression will fail at runtime.
+The check is deliberately scoped to expression-mode parameter values. It does not resolve computed names or inspect arbitrary JavaScript inside Code nodes.
 
-## Quick start
+## What a finding looks like
+
+Diagnostics include a stable rule code, severity, JSON path, and a next step. For example:
+
+```text
+FAIL workflows/daily-report.json
+  ERROR WG023 connections.Prepare Report.main[0][1].node
+  Connection target does not exist: "Send Summary".
+
+  WARNING WG202 nodes[4].parameters.options.timeout
+  HTTP Request node has no positive timeout configured.
+```
+
+Errors fail validation. Warnings are advisory by default and become failures with `--strict`.
+
+| Rule family | Coverage |
+| --- | --- |
+| `WG001–WG027` | JSON, workflow shape, nodes, IDs, and connections |
+| `WG101–WG103` | Structural warnings and disconnected nodes |
+| `WG201` | Heuristic likely-secret detection |
+| `WG202–WG205` | HTTP timeout, transport, TLS, and authentication configuration |
+| `WG206` | Literal references to missing node names |
+
+See the [complete diagnostic reference](docs/diagnostics.md) for exact behavior and limitations.
+
+## ⚡ Get started
 
 **Requirements:** Node.js 22 or newer. WorkflowGuard has zero runtime dependencies.
 
-Install globally:
+Install it:
 
 ```bash
 npm install --global @yehia-official/workflowguard
 ```
 
-Validate one exported workflow:
+Check one export or a directory of exports:
 
 ```bash
 workflowguard path/to/workflow.json
-```
-
-Validate a directory recursively:
-
-```bash
 workflowguard ./workflows
 ```
 
-Make warnings fail validation (useful in CI):
+Use strict mode in CI:
 
 ```bash
 workflowguard ./workflows --strict
 ```
 
-Get a machine-readable JSON report:
+Choose a machine-readable report:
 
 ```bash
 workflowguard ./workflows --format json
-```
-
-Generate a SARIF 2.1.0 report on standard output:
-
-```bash
 workflowguard ./workflows --format sarif > workflowguard.sarif
 ```
 
-Or write SARIF to a file while keeping the normal terminal output:
-
-```bash
-workflowguard ./workflows --sarif-file workflowguard.sarif
-```
-
-The existing `--json` flag remains supported as an alias for `--format json`. JSON and SARIF modes keep standard output machine-readable. In GitHub Actions, those modes still append the job summary, but annotations are emitted in the default text mode. Use `--sarif-file` when you need SARIF and annotations in the same run.
-
-Prefer not to install globally? Run it with npx:
+Or use it without a global install:
 
 ```bash
 npx --yes --package=@yehia-official/workflowguard -- workflowguard ./workflows --strict
 ```
 
-## Example output
+## Put it in GitHub Actions
 
-A clean workflow:
-
-```text
-PASS examples/valid-workflow.json — 3 nodes, 2 connections
-
-WorkflowGuard: 1/1 files passed; 3 nodes and 2 connections inspected.
-```
-
-A broken connection:
-
-```text
-FAIL workflows/daily-report.json — 6 nodes, 4 connections
-  ERROR WG023 connections.Prepare Report.main[0][1].node: Connection target does not exist: "Send Summary".
-
-WorkflowGuard: 0/1 files passed; 6 nodes and 4 connections inspected.
-```
-
-Each diagnostic includes a stable code, severity, JSON path, and actionable message. Errors fail validation; warnings are informational by default and become failures with `--strict`.
-
-## GitHub Actions
-
-The composite action automatically adds file-level annotations for each finding and appends a Markdown report to the GitHub Actions job summary. No extra permission is needed for these two features.
+The composite action adds file-level annotations and a Markdown job summary. Start with the minimal integration:
 
 ```yaml
 name: Validate n8n workflows
@@ -182,47 +178,13 @@ jobs:
           strict: true
 ```
 
-Set `strict: false` (the default) when warnings should remain advisory. In strict mode, warning annotations are promoted to error annotations and the step fails when any warning is found.
+To publish results to GitHub Code Scanning, add `sarif-file: workflowguard.sarif` to the action and upload that file with `github/codeql-action/upload-sarif@v4`. That upload needs `security-events: write`; annotations and the job summary do not.
 
-### Optional: upload findings to GitHub Code Scanning
-
-Set `sarif-file` to also generate a SARIF 2.1.0 file. Then upload it with GitHub's SARIF upload action:
-
-```yaml
-permissions:
-  contents: read
-  security-events: write
-
-jobs:
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Validate workflows
-        uses: yehia-official/workflowguard@v1
-        with:
-          path: workflows/
-          strict: true
-          sarif-file: workflowguard.sarif
-
-      - name: Upload WorkflowGuard results
-        if: always() && hashFiles('workflowguard.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: workflowguard.sarif
-          category: workflowguard
-```
-
-The `security-events: write` permission is required for the upload step. The SARIF upload is optional; annotations and the job summary work without it. See [GitHub Actions integration](docs/github-actions.md) for details.
-
-- [Composite action definition](action.yml)
+- [Composite action inputs](action.yml)
 - [Consumer workflow example](examples/consumer-workflow.yml)
-- [CI workflow for this project](.github/workflows/ci.yml)
+- [GitHub Actions integration guide](docs/github-actions.md)
 
-## Validation API
-
-WorkflowGuard also exposes `validateWorkflow` for Node.js projects:
+## Use it as a Node.js library
 
 ```js
 import { readFile } from "node:fs/promises";
@@ -237,72 +199,43 @@ if (!report.valid) {
 }
 ```
 
-The report contains `valid`, `file`, `nodeCount`, `connectionCount`, `errors`, and `warnings`. Each diagnostic includes a code, JSON path, and message.
+The report contains `valid`, `file`, `nodeCount`, `connectionCount`, `errors`, and `warnings`.
 
-## Diagnostic reference
+## Design boundaries — what WorkflowGuard does not do
 
-| Code range | What it covers |
-| --- | --- |
-| `WG001–WG027` | Invalid JSON, malformed workflow structure, nodes, and connections |
-| `WG101–WG103` | Structural warnings, connection mismatches, and disconnected nodes |
-| `WG201` | Heuristic detection of likely hardcoded secrets |
-| `WG202–WG205` | HTTP Request timeout, transport, TLS, and credential/authentication checks |
-| `WG206` | Literal expression references to missing node names |
+WorkflowGuard inspects **exported JSON statically**. A clean report is not proof that a workflow will execute successfully.
 
-See **[the complete diagnostic reference](docs/diagnostics.md)** for every code and its behavior.
+It does not run nodes, evaluate runtime expressions, verify that credentials exist or are authorized, call external APIs, validate business logic, or guarantee that a secret-pattern heuristic finds every secret. It also does not calculate source line numbers; each diagnostic identifies the relevant JSON path.
 
-## Scope and limitations
+Use it as one layer in a responsible workflow lifecycle:
 
-WorkflowGuard performs **static checks on exported JSON**. A passing report does not prove that a workflow will execute successfully.
+```mermaid
+flowchart LR
+    A["Static preflight<br/>WorkflowGuard"] --> B["Import into n8n"]
+    B --> C["Test with safe data"]
+    C --> D["Review credentials and permissions"]
+    D --> E["Activate / deploy"]
+```
 
-It does not verify that credentials exist or are authorized, that external APIs are available, that node-specific business logic is correct, or that an expression behaves as intended at runtime. Secret detection is heuristic and can produce false positives or miss values that do not match its patterns. GitHub annotations point to the workflow file; the JSON path in each finding identifies the field because WorkflowGuard does not currently calculate source line numbers.
-
-Use it alongside your n8n review and security practices, then test important workflows in your own n8n instance with safe data before activating them. WorkflowGuard complements runtime testing; it does not replace it.
-
-## Development
-
-Clone the repository and run the checks:
+## Development and verification
 
 ```bash
-npm install
+npm ci
 npm run check
 npm run validate:example
 ```
 
-The test suite runs with Node.js 22, 24, and 26 in GitHub Actions.
+The repository CI runs syntax checks and tests on Node.js 22, 24, and 26, validates the example workflow, and checks SARIF output metadata.
 
-## Contributing
+## Contributing and security
 
-Bug reports, focused pull requests, and additional regression fixtures are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+Bug reports, focused pull requests, and sanitized real-world test feedback are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [real-world testing feedback form](https://github.com/yehia-official/workflowguard/issues/new?template=real-world-feedback.yml).
 
-## Real-world testing
-
-WorkflowGuard is looking for n8n builders to try it on real development workflows and CI pipelines.
-
-Install it with npm:
-
-```bash
-npm install --global @yehia-official/workflowguard
-workflowguard ./workflows --strict
-```
-
-Or run it without a global install:
-
-```bash
-npx --yes --package=@yehia-official/workflowguard -- workflowguard ./workflows --strict
-```
-
-We would especially value reports about confusing diagnostics, false positives, missed issues, and setup friction. Share your experience through the [real-world testing feedback form](https://github.com/yehia-official/workflowguard/issues/new?template=real-world-feedback.yml).
-
-**Privacy:** Do not upload exported production workflows, credentials, customer data, or screenshots containing sensitive information. Share sanitized diagnostic output and the minimum context needed to reproduce the issue.
-
-## Security
-
-Please report suspected vulnerabilities privately using the instructions in [SECURITY.md](SECURITY.md). Do not include real credentials or sensitive workflow exports in public issues.
+Do not publish exported production workflows, credentials, customer data, or secret values in an issue. Report suspected vulnerabilities privately using [SECURITY.md](SECURITY.md).
 
 ## License
 
-WorkflowGuard is released under the [MIT License](LICENSE).
+MIT — see [LICENSE](LICENSE).
 
 ---
 
@@ -310,6 +243,6 @@ WorkflowGuard is released under the [MIT License](LICENSE).
 
 **Built by [Yehia Mohammed](https://github.com/yehia-official)**
 
-*Software Engineer & AI Product Builder*
+*Software Engineer · AI Product Builder · Developer Tools*
 
 </div>
